@@ -1,0 +1,91 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Driver {
+  DriverId     Int           @id @default(autoincrement())
+  DName        String
+  Phone        String
+  Email        String        @unique
+  Password     String        // Added for JWT authentication
+  Vehicles     Vehicle[]
+  Reservations Reservation[]
+}
+
+model Vehicle {
+  V_id          Int            @id @default(autoincrement())
+  License_Plate String         @unique
+  V_type        String         // bike, car, EV
+  Model         String
+  DriverId      Int
+  Driver        Driver         @relation(fields: [DriverId], references: [DriverId])
+  EntryExitLogs EntryExitLog[]
+  Reservations  Reservation[]
+}
+
+model ParkingLot {
+  Lot_id    Int           @id @default(autoincrement())
+  Lot_name  String
+  Address   String
+  Total_cap Int
+  Slots     ParkingSlot[]
+}
+
+model ParkingSlot {
+  Slot_id      Int           @id @default(autoincrement())
+  Slot_number  String
+  S_type       String        // car, bike, EV
+  Lot_id       Int
+  Lot          ParkingLot    @relation(fields: [Lot_id], references: [Lot_id])
+  Sensor       Sensor?
+  Reservations Reservation[]
+  EntryExitLog EntryExitLog[]
+}
+
+model EntryExitLog {
+  Log_id     Int       @id @default(autoincrement())
+  Entry_time DateTime  @default(now())
+  Exit_time  DateTime?
+  V_id       Int
+  Vehicle    Vehicle   @relation(fields: [V_id], references: [V_id])
+  Slot_id    Int
+  Slot       ParkingSlot @relation(fields: [Slot_id], references: [Slot_id])
+}
+
+model Reservation {
+  Res_id     Int         @id @default(autoincrement())
+  R_status   String      // PENDING, ACTIVE, COMPLETED, CANCELLED
+  Start_time DateTime
+  End_time   DateTime
+  DriverId   Int
+  Driver     Driver      @relation(fields: [DriverId], references: [DriverId])
+  V_id       Int
+  Vehicle    Vehicle     @relation(fields: [V_id], references: [V_id])
+  Slot_id    Int
+  Slot       ParkingSlot @relation(fields: [Slot_id], references: [Slot_id])
+  Payment    Payment?
+}
+
+model Payment {
+  Pay_id   Int         @id @default(autoincrement())
+  Amount   Float
+  Method   String      // CARD, UPI, CASH
+  P_status String      // PENDING, COMPLETED, FAILED
+  Res_id   Int         @unique
+  Reservation Reservation @relation(fields: [Res_id], references: [Res_id])
+}
+
+model Sensor {
+  Sensor_id   Int         @id @default(autoincrement())
+  Sensor_type String
+  Curr_state  String      // occupied, free
+  Slot_id     Int         @unique
+  Slot        ParkingSlot @relation(fields: [Slot_id], references: [Slot_id])
+}
